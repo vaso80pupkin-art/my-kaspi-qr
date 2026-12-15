@@ -1034,9 +1034,17 @@
       }
     }
 
+    function detectDevice() {
+      const userAgent = navigator.userAgent || "";
+      const platform = navigator.platform || "";
+      const isAndroid = /Android/i.test(userAgent);
+      const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      return { isAndroid, isIOS, isMobile: isAndroid || isIOS };
+    }
+
     function openKaspi() {
-      const android = /Android/i.test(navigator.userAgent);
-      if (android) {
+      const device = detectDevice();
+      if (device.isAndroid) {
         // Явно указываем пакет Kaspi, чтобы Android не оставался в браузере.
         // Путь /transfers — официальный раздел переводов на сайте Kaspi;
         // внутренняя вкладка приложения может быть изменена только самим Kaspi.
@@ -1049,7 +1057,18 @@
         }, 2200);
         return;
       }
-      // На iPhone и компьютере открываем официальный раздел переводов Kaspi.
+
+      if (device.isIOS) {
+        // На iOS используем HTTPS universal link: если Kaspi зарегистрировал
+        // его на устройстве, ссылку перехватит приложение; иначе откроется сайт.
+        window.location.href = "https://kaspi.kz/transfers";
+        setTimeout(() => {
+          if (!document.hidden) showToast("Kaspi не перехватил ссылку — откройте приложение вручную");
+        }, 2200);
+        return;
+      }
+
+      // На компьютере открываем официальный веб-раздел переводов Kaspi.
       window.location.href = "https://kaspi.kz/transfers";
     }
 
