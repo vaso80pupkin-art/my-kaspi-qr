@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f6f7">
+  <meta name="apple-mobile-web-app-title" content="Kaspi QR">
+  <meta name="application-name" content="Kaspi QR">
   <meta name="description" content="My_QR — страница получателя для перевода через Kaspi.kz.">
   <title>My_QR — данные получателя</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="apple-touch-icon" href="./favicon.svg">
   <style>
     :root {
       color-scheme: light;
@@ -150,6 +153,7 @@
     .recipient-meta { min-width: 0; }
     .recipient-label { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 550; }
     .recipient-name { overflow: hidden; margin: 0; font-size: 20px; font-weight: 760; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
+    .name-edit-trigger { margin: 5px 0 0; font-size: 11px; }
     .contact-row {
       display: flex;
       align-items: center;
@@ -381,9 +385,10 @@
     }
     .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
     @media (min-width: 600px) {
-      body { display: grid; place-items: center; padding: 28px 0; }
-      .page { min-height: min(850px, calc(100svh - 56px)); padding-top: 22px; padding-bottom: 20px; }
-      .topbar { margin-bottom: 30px; }
+      body { display: block; padding: 0; }
+      .page { width: 100%; max-width: none; min-height: 100vh; min-height: 100svh; padding: 32px clamp(28px, 6vw, 72px) 34px; }
+      .topbar { margin-bottom: 42px; }
+      .recipient-card { flex: 1; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -395,11 +400,11 @@
     <header class="topbar" aria-label="Личная страница для перевода">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M7 5v14M7 12h4m0 0 6-7M11 12l6 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
         <div>
-          <div class="brand-name">Личный перевод</div>
-          <div class="brand-caption">Kaspi · быстро и просто</div>
+          <div class="brand-name">Kaspi</div>
+          <div class="brand-caption">Перевод по QR</div>
         </div>
       </div>
       <div class="secure-label" aria-label="Перевод открывается в приложении Kaspi">
@@ -420,6 +425,9 @@
         <div class="recipient-meta">
           <div class="recipient-label">Получатель перевода</div>
           <h2 class="recipient-name" id="recipientName">Александр К.</h2>
+          <button class="phone-edit-trigger name-edit-trigger" id="editNameButton" type="button" aria-controls="phoneEditor" aria-expanded="false">
+            Изменить имя
+          </button>
         </div>
       </div>
 
@@ -539,6 +547,7 @@
     const phoneInput = document.getElementById("phoneInput");
     const phoneEditor = document.getElementById("phoneEditor");
     const editPhoneButton = document.getElementById("editPhoneButton");
+    const editNameButton = document.getElementById("editNameButton");
     const toast = document.getElementById("toast");
     const qrCanvas = document.getElementById("qrCanvas");
     let toastTimer;
@@ -617,16 +626,21 @@
     function closePhoneEditor() {
       phoneEditor.hidden = true;
       editPhoneButton.setAttribute("aria-expanded", "false");
+      editNameButton.setAttribute("aria-expanded", "false");
     }
 
-    editPhoneButton.addEventListener("click", () => {
+    function openRecipientEditor(focusTarget) {
       vibrate();
       nameInput.value = currentName;
       phoneInput.value = currentPhone.includes("X") ? "" : currentPhone;
       phoneEditor.hidden = false;
       editPhoneButton.setAttribute("aria-expanded", "true");
-      phoneInput.focus();
-    });
+      editNameButton.setAttribute("aria-expanded", "true");
+      focusTarget.focus();
+    }
+
+    editPhoneButton.addEventListener("click", () => openRecipientEditor(phoneInput));
+    editNameButton.addEventListener("click", () => openRecipientEditor(nameInput));
 
     phoneInput.addEventListener("input", () => {
       const masked = maskKzPhone(phoneInput.value);
