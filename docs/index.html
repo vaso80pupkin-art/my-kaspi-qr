@@ -1053,15 +1053,15 @@
       const transferUrl = "https://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "");
 
       if (device.isAndroid) {
-        // Явно указываем пакет Kaspi, чтобы Android не оставался в браузере.
-        // Параметры phone и amount экспериментальные: приложение может их принять
-        // или проигнорировать, если такая возможность не поддерживается его версией.
-        const intentUrl = "intent://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=https;package=kz.kkb.client;action=android.intent.action.VIEW;end";
+        // Явно указываем пакет Kaspi и отдельную схему приложения. Параметры
+        // phone и amount экспериментальные и могут быть проигнорированы Kaspi.
+        const browserFallback = encodeURIComponent("https://kaspi.kz/transfers");
+        const intentUrl = "intent://transfers" + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=kaspi;package=kz.kkb.client;action=android.intent.action.VIEW;S.browser_fallback_url=" + browserFallback + ";end";
         window.location.href = intentUrl;
-        // Не перенаправляем страницу в браузер через 1 секунду: это преждевременно
-        // прерывало запуск приложения и открывало kaspi.kz в Chrome.
+        // В запасном варианте открываем чистый раздел переводов без параметров:
+        // мобильная веб-версия Kaspi может показывать заглушку для неизвестных query.
         setTimeout(() => {
-          if (!document.hidden) showToast("Если Kaspi не открылся, установите приложение или откройте его вручную");
+          if (!document.hidden) window.location.href = "https://kaspi.kz/transfers";
         }, 2200);
         return;
       }
