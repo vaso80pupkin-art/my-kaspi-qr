@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eff6ff" />
+    <meta
+      name="description"
+      content="Данные получателя для перевода через Kaspi."
+    />
+    <title>My_QR — данные получателя</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <div class="ambient ambient-top" aria-hidden="true"></div>
+      <div class="ambient ambient-bottom" aria-hidden="true"></div>
+
+      <section class="content" aria-labelledby="page-title">
+        <header class="brand" aria-label="My_QR">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <span class="brand-name">My_QR</span>
+        </header>
+
+        <div class="eyebrow">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Получатель Kaspi</span>
+        </div>
+
+        <div class="intro">
+          <p class="kicker">Данные получателя</p>
+          <h1 id="page-title">Перевод по QR-коду</h1>
+          <p class="subtitle">Проверьте имя и номер перед переводом</p>
+        </div>
+
+        <article class="recipient-card" aria-label="Данные получателя">
+          <div class="card-label">Имя получателя</div>
+          <p class="recipient-name" id="recipient-name">Васо Пупкин</p>
+
+          <div class="card-divider" aria-hidden="true"></div>
+
+          <div class="card-label">Номер телефона</div>
+          <p class="recipient-phone" id="recipient-phone">+7 700 000 00 00</p>
+        </article>
+
+        <p class="note">
+          Перевод выполняется в приложении Kaspi по указанным данным.
+        </p>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+  </body>
+</html>
