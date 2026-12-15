@@ -1044,11 +1044,19 @@
 
     function openKaspi() {
       const device = detectDevice();
+      const phoneDigits = currentPhone.replace(/\D/g, "");
+      const amount = document.getElementById("amountInput").value.trim();
+      const transferParameters = new URLSearchParams();
+      if (phoneDigits) transferParameters.set("phone", phoneDigits);
+      if (amount && Number.isFinite(Number(amount)) && Number(amount) > 0) transferParameters.set("amount", amount);
+      const transferQuery = transferParameters.toString();
+      const transferUrl = "https://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "");
+
       if (device.isAndroid) {
         // Явно указываем пакет Kaspi, чтобы Android не оставался в браузере.
-        // Путь /transfers — официальный раздел переводов на сайте Kaspi;
-        // внутренняя вкладка приложения может быть изменена только самим Kaspi.
-        const intentUrl = "intent://kaspi.kz/transfers#Intent;scheme=https;package=kz.kkb.client;action=android.intent.action.VIEW;end";
+        // Параметры phone и amount экспериментальные: приложение может их принять
+        // или проигнорировать, если такая возможность не поддерживается его версией.
+        const intentUrl = "intent://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=https;package=kz.kkb.client;action=android.intent.action.VIEW;end";
         window.location.href = intentUrl;
         // Не перенаправляем страницу в браузер через 1 секунду: это преждевременно
         // прерывало запуск приложения и открывало kaspi.kz в Chrome.
@@ -1061,7 +1069,7 @@
       if (device.isIOS) {
         // На iOS используем HTTPS universal link: если Kaspi зарегистрировал
         // его на устройстве, ссылку перехватит приложение; иначе откроется сайт.
-        window.location.href = "https://kaspi.kz/transfers";
+        window.location.href = transferUrl;
         setTimeout(() => {
           if (!document.hidden) showToast("Kaspi не перехватил ссылку — откройте приложение вручную");
         }, 2200);
@@ -1069,7 +1077,7 @@
       }
 
       // На компьютере открываем официальный веб-раздел переводов Kaspi.
-      window.location.href = "https://kaspi.kz/transfers";
+      window.location.href = transferUrl;
     }
 
     document.getElementById("copyButton").addEventListener("click", async () => {
