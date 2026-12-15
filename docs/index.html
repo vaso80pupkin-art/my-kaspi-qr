@@ -1064,7 +1064,7 @@
         const intentScheme = device.isAndroidDesktopMode ? "kaspi" : "https";
         const browserFallback = encodeURIComponent("https://kaspi.kz/transfers");
         const intentHost = device.isAndroidDesktopMode ? "" : "kaspi.kz/";
-        const intentUrl = "intent://" + intentHost + kaspiRoute + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=" + intentScheme + ";package=kz.kkb.client;action=android.intent.action.VIEW;S.browser_fallback_url=" + browserFallback + ";end";
+        const intentUrl = "intent://" + intentHost + kaspiRoute + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=" + intentScheme + ";package=kz.kaspi.mobile;action=android.intent.action.VIEW;S.browser_fallback_url=" + browserFallback + ";end";
         window.location.href = intentUrl;
         // В запасном варианте открываем чистый общий раздел переводов без query.
         setTimeout(() => {
