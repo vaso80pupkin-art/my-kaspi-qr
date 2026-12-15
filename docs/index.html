@@ -1039,7 +1039,8 @@
       const platform = navigator.platform || "";
       const isAndroid = /Android/i.test(userAgent);
       const isIOS = /iPhone|iPad|iPod/i.test(userAgent) || (platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      return { isAndroid, isIOS, isMobile: isAndroid || isIOS };
+      const isAndroidDesktopMode = isAndroid && !/Mobile/i.test(userAgent);
+      return { isAndroid, isIOS, isAndroidDesktopMode, isMobile: isAndroid || isIOS };
     }
 
     function openKaspi() {
@@ -1053,13 +1054,16 @@
       const transferUrl = "https://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "");
 
       if (device.isAndroid) {
-        // Явно указываем пакет Kaspi и отдельную схему приложения. Параметры
-        // phone и amount экспериментальные и могут быть проигнорированы Kaspi.
+        // Экспериментальный маршрут формы «Клиенту Kaspi». В режиме Chrome
+        // «Версия для ПК» используем схему приложения, а в мобильном режиме —
+        // HTTPS App Link с явным пакетом Kaspi.
+        const kaspiRoute = "transfers/client";
+        const intentScheme = device.isAndroidDesktopMode ? "kaspi" : "https";
         const browserFallback = encodeURIComponent("https://kaspi.kz/transfers");
-        const intentUrl = "intent://transfers" + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=kaspi;package=kz.kkb.client;action=android.intent.action.VIEW;S.browser_fallback_url=" + browserFallback + ";end";
+        const intentHost = device.isAndroidDesktopMode ? "" : "kaspi.kz/";
+        const intentUrl = "intent://" + intentHost + kaspiRoute + (transferQuery ? "?" + transferQuery : "") + "#Intent;scheme=" + intentScheme + ";package=kz.kkb.client;action=android.intent.action.VIEW;S.browser_fallback_url=" + browserFallback + ";end";
         window.location.href = intentUrl;
-        // В запасном варианте открываем чистый раздел переводов без параметров:
-        // мобильная веб-версия Kaspi может показывать заглушку для неизвестных query.
+        // В запасном варианте открываем чистый общий раздел переводов без query.
         setTimeout(() => {
           if (!document.hidden) window.location.href = "https://kaspi.kz/transfers";
         }, 2200);
