@@ -1048,16 +1048,19 @@
       const phoneDigits = currentPhone.replace(/\D/g, "");
       const amount = document.getElementById("amountInput").value.trim();
       const transferParameters = new URLSearchParams();
+      // Экспериментальные параметры сервиса: публичного имени этого
+      // внутреннего идентификатора Kaspi не документирует.
+      transferParameters.set("service", "kaspi_gold");
+      transferParameters.set("target", "client");
       if (phoneDigits) transferParameters.set("phone", phoneDigits);
       if (amount && Number.isFinite(Number(amount)) && Number(amount) > 0) transferParameters.set("amount", amount);
       const transferQuery = transferParameters.toString();
       const transferUrl = "https://kaspi.kz/transfers" + (transferQuery ? "?" + transferQuery : "");
 
       if (device.isAndroid) {
-        // Экспериментальный маршрут формы «Клиенту Kaspi». В режиме Chrome
-        // «Версия для ПК» используем схему приложения, а в мобильном режиме —
-        // HTTPS App Link с явным пакетом Kaspi.
-        const kaspiRoute = "transfers/client";
+        // Оставляем существующий рабочий маршрут transfers и передаём
+        // экспериментальный выбор сервиса «Клиенту Kaspi / Kaspi Gold».
+        const kaspiRoute = "transfers";
         const intentScheme = device.isAndroidDesktopMode ? "kaspi" : "https";
         const browserFallback = encodeURIComponent("https://kaspi.kz/transfers");
         const intentHost = device.isAndroidDesktopMode ? "" : "kaspi.kz/";
