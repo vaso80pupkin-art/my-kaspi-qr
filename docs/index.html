@@ -243,6 +243,30 @@
     .recipient-label { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 550; }
     .recipient-name { overflow: hidden; margin: 0; font-size: 20px; font-weight: 760; letter-spacing: -.04em; text-overflow: ellipsis; white-space: nowrap; }
     .name-edit-trigger { margin: 5px 0 0; font-size: 11px; }
+    .recipient-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+    }
+    .recipient-switcher select {
+      flex: 1;
+      min-width: 0;
+      min-height: 42px;
+      padding: 0 30px 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .recipient-switcher select:focus-visible { outline: 3px solid rgba(241,70,53,.25); outline-offset: 2px; }
+    .add-recipient-button { flex: 0 0 auto; min-height: 42px; padding: 0 12px; }
     .contact-row {
       display: flex;
       align-items: center;
@@ -526,6 +550,11 @@
         </div>
       </div>
 
+      <div class="recipient-switcher">
+        <select id="recipientSelect" aria-label="Выберите получателя"></select>
+        <button class="qr-button add-recipient-button" id="addRecipientButton" type="button">+ Новый</button>
+      </div>
+
       <div class="contact-row">
         <div>
           <div class="contact-label">Номер телефона</div>
@@ -645,15 +674,24 @@
     const editNameButton = document.getElementById("editNameButton");
     const lightThemeButton = document.getElementById("lightThemeButton");
     const darkThemeButton = document.getElementById("darkThemeButton");
+    const recipientSelect = document.getElementById("recipientSelect");
+    const addRecipientButton = document.getElementById("addRecipientButton");
     const toast = document.getElementById("toast");
     const qrCanvas = document.getElementById("qrCanvas");
     let toastTimer;
     const copyResetTimers = new WeakMap();
     const THEME_STORAGE_KEY = "kaspiQR.theme";
+    const RECIPIENTS_STORAGE_KEY = "kaspiQR.recipients";
+    const ACTIVE_RECIPIENT_STORAGE_KEY = "kaspiQR.activeRecipientId";
     const NAME_STORAGE_KEY = "kaspiQR.recipientName";
     const PHONE_STORAGE_KEY = "kaspiQR.recipientPhone";
+    const defaultRecipient = { id: "default", name: RECIPIENT.name, phone: RECIPIENT.phone, avatarUrl: RECIPIENT.avatarUrl };
+    let recipients = [defaultRecipient];
+    let activeRecipientId = "default";
     let currentName = RECIPIENT.name;
     let currentPhone = RECIPIENT.phone;
+    let editingRecipientId = "default";
+    let draftRecipientId = null;
 
     function updateThemeButtons(theme) {
       const systemIsDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
@@ -719,13 +757,62 @@
       return result;
     }
 
+    function createRecipientId() {
+      return "recipient-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function persistRecipients() {
+      try {
+        localStorage.setItem(RECIPIENTS_STORAGE_KEY, JSON.stringify(recipients));
+        localStorage.setItem(ACTIVE_RECIPIENT_STORAGE_KEY, activeRecipientId);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function renderRecipientPicker() {
+      recipientSelect.replaceChildren();
+      recipients.forEach((recipient) => {
+        const option = document.createElement("option");
+        option.value = recipient.id;
+        option.textContent = recipient.name || "Новый получатель";
+        recipientSelect.appendChild(option);
+      });
+      recipientSelect.value = activeRecipientId;
+    }
+
+    function syncCurrentRecipient() {
+      const activeRecipient = recipients.find((recipient) => recipient.id === activeRecipientId) || recipients[0];
+      activeRecipientId = activeRecipient.id;
+      currentName = activeRecipient.name || "";
+      currentPhone = activeRecipient.phone || "";
+      editingRecipientId = activeRecipient.id;
+      renderRecipientPicker();
+    }
+
     try {
-      const savedName = localStorage.getItem(NAME_STORAGE_KEY);
-      if (savedName && savedName.trim()) currentName = savedName.trim();
-      const savedPhone = localStorage.getItem(PHONE_STORAGE_KEY);
-      const normalizedPhone = savedPhone && normalizeKzPhone(savedPhone);
-      if (normalizedPhone) currentPhone = normalizedPhone;
+      const savedRecipients = JSON.parse(localStorage.getItem(RECIPIENTS_STORAGE_KEY) || "null");
+      if (Array.isArray(savedRecipients) && savedRecipients.length) {
+        recipients = savedRecipients.filter((recipient) => recipient && recipient.id).map((recipient) => ({
+          id: String(recipient.id),
+          name: String(recipient.name || ""),
+          phone: String(recipient.phone || ""),
+          avatarUrl: String(recipient.avatarUrl || "")
+        }));
+      } else {
+        const savedName = localStorage.getItem(NAME_STORAGE_KEY);
+        const savedPhone = localStorage.getItem(PHONE_STORAGE_KEY);
+        if (savedName || savedPhone) {
+          defaultRecipient.name = savedName && savedName.trim() ? savedName.trim() : defaultRecipient.name;
+          defaultRecipient.phone = savedPhone && normalizeKzPhone(savedPhone) ? normalizeKzPhone(savedPhone) : defaultRecipient.phone;
+        }
+      }
+      const savedActiveId = localStorage.getItem(ACTIVE_RECIPIENT_STORAGE_KEY);
+      if (savedActiveId && recipients.some((recipient) => recipient.id === savedActiveId)) activeRecipientId = savedActiveId;
     } catch (_) { /* Хранилище может быть запрещено в частном режиме браузера. */ }
+
+    syncCurrentRecipient();
 
     function renderRecipientName() {
       recipientName.textContent = currentName;
@@ -788,6 +875,12 @@
 
     document.getElementById("cancelPhoneButton").addEventListener("click", () => {
       vibrate();
+      if (draftRecipientId) {
+        recipients = recipients.filter((recipient) => recipient.id !== draftRecipientId);
+        activeRecipientId = recipients[0].id;
+        draftRecipientId = null;
+        syncCurrentRecipient();
+      }
       closePhoneEditor();
     });
 
@@ -807,31 +900,66 @@
       }
       currentName = nextName;
       currentPhone = normalizedPhone;
+      const activeRecipient = recipients.find((recipient) => recipient.id === editingRecipientId);
+      if (activeRecipient) {
+        activeRecipient.name = currentName;
+        activeRecipient.phone = currentPhone;
+      }
+      draftRecipientId = null;
       renderRecipientName();
       phoneNumber.textContent = currentPhone;
       phoneInput.value = currentPhone;
-      let saved = false;
-      try {
-        localStorage.setItem(NAME_STORAGE_KEY, currentName);
-        localStorage.setItem(PHONE_STORAGE_KEY, currentPhone);
-        saved = true;
-      } catch (_) { /* Номер всё равно действует до закрытия страницы. */ }
+      renderRecipientPicker();
+      const saved = persistRecipients();
       closePhoneEditor();
-      showToast(saved ? "Имя и номер обновлены на этом устройстве" : "Имя и номер изменены до закрытия страницы");
+      showToast(saved ? "Получатель сохранён на этом устройстве" : "Получатель изменён до закрытия страницы");
     });
 
     document.getElementById("resetPhoneButton").addEventListener("click", () => {
       vibrate();
-      try { localStorage.removeItem(NAME_STORAGE_KEY); } catch (_) { /* Исходное имя всё равно восстановится на этой странице. */ }
-      try { localStorage.removeItem(PHONE_STORAGE_KEY); } catch (_) { /* Исходный номер всё равно восстановится на этой странице. */ }
+      const activeRecipient = recipients.find((recipient) => recipient.id === activeRecipientId);
+      if (activeRecipient) {
+        activeRecipient.name = RECIPIENT.name;
+        activeRecipient.phone = RECIPIENT.phone;
+      }
       currentName = RECIPIENT.name;
       currentPhone = RECIPIENT.phone;
       renderRecipientName();
       phoneNumber.textContent = currentPhone;
       nameInput.value = currentName;
       phoneInput.value = currentPhone.includes("X") ? "" : currentPhone;
+      renderRecipientPicker();
+      persistRecipients();
       closePhoneEditor();
       showToast("Исходные имя и номер восстановлены");
+    });
+
+    recipientSelect.addEventListener("change", () => {
+      vibrate();
+      activeRecipientId = recipientSelect.value;
+      syncCurrentRecipient();
+      renderRecipientName();
+      phoneNumber.textContent = currentPhone;
+      nameInput.value = currentName;
+      phoneInput.value = currentPhone.includes("X") ? "" : currentPhone;
+      closePhoneEditor();
+      persistRecipients();
+      showToast("Получатель переключён");
+    });
+
+    addRecipientButton.addEventListener("click", () => {
+      vibrate();
+      const newRecipient = { id: createRecipientId(), name: "", phone: "", avatarUrl: "" };
+      recipients.push(newRecipient);
+      activeRecipientId = newRecipient.id;
+      editingRecipientId = newRecipient.id;
+      draftRecipientId = newRecipient.id;
+      syncCurrentRecipient();
+      renderRecipientName();
+      phoneNumber.textContent = "Номер пока не указан";
+      nameInput.value = "";
+      phoneInput.value = "";
+      openRecipientEditor(nameInput);
     });
 
     async function copyText(text) {
