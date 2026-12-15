@@ -10,6 +10,16 @@
   <title>My_QR — данные получателя</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="apple-touch-icon" href="./favicon.svg">
+  <script>
+    (() => {
+      try {
+        const savedTheme = localStorage.getItem("kaspiQR.theme");
+        if (savedTheme === "light" || savedTheme === "dark") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (_) { /* Системная тема останется настройкой по умолчанию. */ }
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
@@ -22,12 +32,57 @@
       --canvas: #f6f6f7;
       --soft-red: #fff1ef;
       --green: #198754;
+      --surface-alt: #f8f8f9;
       --shadow: 0 24px 70px rgba(31, 32, 38, .09), 0 3px 12px rgba(31, 32, 38, .04);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       font-synthesis: none;
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+    }
+
+    html[data-theme="dark"] {
+      --red: #ff6b5b;
+      --red-deep: #f35444;
+      --ink: #f8fafc;
+      --muted: #aeb7c5;
+      --line: #35404d;
+      --paper: #1c2530;
+      --canvas: #10161e;
+      --soft-red: #3a2020;
+      --green: #65d391;
+      --surface-alt: #171f29;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .34), 0 3px 12px rgba(0, 0, 0, .2);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) {
+        --red: #ff6b5b;
+        --red-deep: #f35444;
+        --ink: #f8fafc;
+        --muted: #aeb7c5;
+        --line: #35404d;
+        --paper: #1c2530;
+        --canvas: #10161e;
+        --soft-red: #3a2020;
+        --green: #65d391;
+        --surface-alt: #171f29;
+        --shadow: 0 24px 70px rgba(0, 0, 0, .34), 0 3px 12px rgba(0, 0, 0, .2);
+      }
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme="light"]) {
+        color-scheme: dark;
+      }
     }
 
     * { box-sizing: border-box; }
@@ -81,6 +136,40 @@
       font-weight: 650;
     }
     .secure-label svg { width: 14px; height: 14px; color: #777982; }
+    .theme-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .theme-button {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: none;
+      color: var(--ink);
+      background: var(--paper);
+      font: inherit;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease, color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .theme-button svg { width: 17px; height: 17px; }
+    .theme-button[aria-pressed="true"] {
+      border-color: var(--red);
+      color: var(--red);
+      background: var(--soft-red);
+    }
+    .theme-button:focus-visible { outline: 3px solid rgba(241,70,53,.25); outline-offset: 2px; }
+    button:hover,
+    .theme-button:hover {
+      filter: brightness(1.04);
+    }
 
     .intro { margin: 0 0 21px; }
     .eyebrow {
@@ -177,15 +266,17 @@
       font-weight: 680;
     }
     .phone-edit-trigger svg { width: 14px; height: 14px; }
+    .phone-edit-trigger:hover,
+    .phone-reset-button:hover { color: var(--red-deep); text-shadow: 0 0 12px rgba(241,70,53,.35); }
     .phone-editor {
       margin: 0 0 17px;
       padding: 13px;
       border: 1px solid #f1d9d6;
       border-radius: 15px;
-      background: #fffaf9;
+      background: var(--surface-alt);
     }
     .phone-editor[hidden] { display: none; }
-    .phone-editor-label { display: block; margin-bottom: 7px; color: #555861; font-size: 12px; font-weight: 680; }
+    .phone-editor-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 12px; font-weight: 680; }
     .phone-editor-actions { display: flex; gap: 8px; margin-top: 10px; }
     .phone-editor-actions .qr-button { flex: 1; }
     .phone-reset-button {
@@ -200,18 +291,18 @@
       text-underline-offset: 2px;
     }
     .transfer-fields { display: grid; gap: 8px; margin: 0 0 17px; }
-    .field-label { margin-top: 4px; color: #555861; font-size: 12px; font-weight: 650; }
+    .field-label { margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 650; }
     .field-row { display: flex; align-items: stretch; gap: 8px; }
     .transfer-input {
       width: 100%;
       min-width: 0;
       min-height: 45px;
       padding: 0 13px;
-      border: 1px solid #e9e9ed;
+      border: 1px solid var(--line);
       border-radius: 13px;
       outline: none;
       color: var(--ink);
-      background: #fff;
+      background: var(--paper);
       font: inherit;
       font-size: 15px;
       transition: border-color .15s ease, box-shadow .15s ease;
@@ -229,17 +320,17 @@
       height: 42px;
       display: grid;
       place-items: center;
-      border: 1px solid #eeeef0;
+      border: 1px solid var(--line);
       border-radius: 14px;
-      color: #555861;
-      background: #fff;
+      color: var(--muted);
+      background: var(--paper);
       cursor: pointer;
       transition: transform .16s ease, background .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
       box-shadow: 0 2px 0 rgba(27, 28, 33, .04);
       -webkit-tap-highlight-color: transparent;
     }
     .copy-button svg { width: 18px; height: 18px; }
-    .copy-button:hover { border-color: #ffd0ca; color: var(--red); background: #fff9f8; transform: translateY(-1px); }
+    .copy-button:hover { border-color: #ffd0ca; color: var(--red); background: var(--soft-red); transform: translateY(-1px); box-shadow: 0 0 0 3px rgba(241,70,53,.13), 0 0 18px rgba(241,70,53,.22); }
     .copy-button:active { transform: translateY(2px) scale(.96); box-shadow: 0 0 0 rgba(27, 28, 33, 0); }
     .copy-button.is-copied { border-color: #cce8d8; color: var(--green); background: #f1faf5; }
     .copy-button:focus-visible, .primary-button:focus-visible, .qr-button:focus-visible { outline: 3px solid rgba(241,70,53,.30); outline-offset: 3px; }
@@ -266,7 +357,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     .primary-button svg { width: 19px; height: 19px; }
-    .primary-button:hover { filter: brightness(1.035); transform: translateY(-1px); box-shadow: 0 7px 0 #c83225, 0 14px 26px rgba(230, 61, 45, .23); }
+    .primary-button:hover { filter: brightness(1.035); transform: translateY(-1px); box-shadow: 0 7px 0 #c83225, 0 14px 26px rgba(230, 61, 45, .23), 0 0 0 4px rgba(241,70,53,.12), 0 0 24px rgba(241,70,53,.3); }
     .primary-button:active { transform: translateY(5px); box-shadow: 0 1px 0 #c83225, 0 4px 10px rgba(230, 61, 45, .18); }
     .hint {
       display: flex;
@@ -286,7 +377,7 @@
       padding: 12px 13px;
       border-radius: 13px;
       color: #646770;
-      background: #f8f8f9;
+      background: var(--surface-alt);
       font-size: 11px;
       line-height: 1.4;
     }
@@ -297,7 +388,7 @@
       overflow: hidden;
       border: 1px solid #ececef;
       border-radius: 18px;
-      background: rgba(255,255,255,.78);
+      background: var(--surface-alt);
       transition: border-color .2s ease;
     }
     .qr-details[open] { border-color: #f4c9c4; }
@@ -339,10 +430,10 @@
       justify-content: center;
       gap: 8px;
       padding: 0 13px;
-      border: 1px solid #e9e9ed;
+      border: 1px solid var(--line);
       border-radius: 12px;
-      color: #45474f;
-      background: #fff;
+      color: var(--ink);
+      background: var(--paper);
       cursor: pointer;
       font-size: 12px;
       font-weight: 680;
@@ -350,7 +441,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     .qr-button svg { width: 15px; height: 15px; }
-    .qr-button:hover { border-color: #f5c9c4; color: var(--red); background: #fff9f8; }
+    .qr-button:hover { border-color: #f5c9c4; color: var(--red); background: var(--soft-red); box-shadow: 0 0 0 3px rgba(241,70,53,.12), 0 0 18px rgba(241,70,53,.2); }
     .qr-button:active { transform: translateY(2px) scale(.98); }
     .qr-button.primary-small { border-color: #f14635; color: #fff; background: var(--red); }
     .qr-button.primary-small:hover { border-color: var(--red-deep); background: var(--red-deep); }
@@ -407,9 +498,13 @@
           <div class="brand-caption">Перевод по QR</div>
         </div>
       </div>
-      <div class="secure-label" aria-label="Перевод открывается в приложении Kaspi">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 19 6v5.3c0 4.5-3 7.7-7 9.2-4-1.5-7-4.7-7-9.2V6l7-2.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Удобный перевод
+      <div class="theme-control" aria-label="Выбор темы">
+        <button class="theme-button" id="lightThemeButton" type="button" aria-label="Светлая тема" title="Светлая тема" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button class="theme-button" id="darkThemeButton" type="button" aria-label="Тёмная тема" title="Тёмная тема" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
       </div>
     </header>
 
@@ -548,14 +643,57 @@
     const phoneEditor = document.getElementById("phoneEditor");
     const editPhoneButton = document.getElementById("editPhoneButton");
     const editNameButton = document.getElementById("editNameButton");
+    const lightThemeButton = document.getElementById("lightThemeButton");
+    const darkThemeButton = document.getElementById("darkThemeButton");
     const toast = document.getElementById("toast");
     const qrCanvas = document.getElementById("qrCanvas");
     let toastTimer;
     const copyResetTimers = new WeakMap();
+    const THEME_STORAGE_KEY = "kaspiQR.theme";
     const NAME_STORAGE_KEY = "kaspiQR.recipientName";
     const PHONE_STORAGE_KEY = "kaspiQR.recipientPhone";
     let currentName = RECIPIENT.name;
     let currentPhone = RECIPIENT.phone;
+
+    function updateThemeButtons(theme) {
+      const systemIsDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const activeTheme = theme === "system" ? (systemIsDark ? "dark" : "light") : theme;
+      lightThemeButton.setAttribute("aria-pressed", activeTheme === "light" ? "true" : "false");
+      darkThemeButton.setAttribute("aria-pressed", activeTheme === "dark" ? "true" : "false");
+    }
+
+    function applyTheme(theme) {
+      if (theme === "light" || theme === "dark") {
+        document.documentElement.dataset.theme = theme;
+      } else {
+        delete document.documentElement.dataset.theme;
+        theme = "system";
+      }
+      updateThemeButtons(theme);
+    }
+
+    let savedTheme = "system";
+    try {
+      const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (storedTheme === "light" || storedTheme === "dark") savedTheme = storedTheme;
+    } catch (_) { /* Системная тема остаётся значением по умолчанию. */ }
+    applyTheme(savedTheme);
+
+    function selectTheme(selectedTheme) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, selectedTheme);
+      } catch (_) { /* Выбор действует до закрытия страницы. */ }
+      applyTheme(selectedTheme);
+    }
+
+    lightThemeButton.addEventListener("click", () => selectTheme("light"));
+    darkThemeButton.addEventListener("click", () => selectTheme("dark"));
+
+    if (window.matchMedia) {
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (!localStorage.getItem(THEME_STORAGE_KEY)) updateThemeButtons("system");
+      });
+    }
 
     function normalizeKzPhone(value) {
       let digits = value.replace(/\D/g, "");
