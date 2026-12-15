@@ -1037,18 +1037,20 @@
     function openKaspi() {
       const android = /Android/i.test(navigator.userAgent);
       if (android) {
-        const fallback = encodeURIComponent("https://kaspi.kz");
-        const intentUrl = "intent://kaspi.kz/#Intent;scheme=https;package=kz.kkb.client;S.browser_fallback_url=" + fallback + ";end";
+        // Явно указываем пакет Kaspi, чтобы Android не оставался в браузере.
+        // Путь /transfers — официальный раздел переводов на сайте Kaspi;
+        // внутренняя вкладка приложения может быть изменена только самим Kaspi.
+        const intentUrl = "intent://kaspi.kz/transfers#Intent;scheme=https;package=kz.kkb.client;action=android.intent.action.VIEW;end";
         window.location.href = intentUrl;
-        // Резерв для браузеров, которые не обрабатывают Android Intent.
+        // Не перенаправляем страницу в браузер через 1 секунду: это преждевременно
+        // прерывало запуск приложения и открывало kaspi.kz в Chrome.
         setTimeout(() => {
-          if (!document.hidden) window.location.href = "https://kaspi.kz";
-        }, 1300);
+          if (!document.hidden) showToast("Если Kaspi не открылся, установите приложение или откройте его вручную");
+        }, 2200);
         return;
       }
-      // На iPhone universal link может передать переход установленному приложению;
-      // на компьютере или без приложения откроется веб-версия Kaspi.
-      window.location.href = "https://kaspi.kz";
+      // На iPhone и компьютере открываем официальный раздел переводов Kaspi.
+      window.location.href = "https://kaspi.kz/transfers";
     }
 
     document.getElementById("copyButton").addEventListener("click", async () => {
